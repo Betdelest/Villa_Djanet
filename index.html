@@ -105,14 +105,21 @@
       <div style="color:var(--muted);font-size:12px">2 modèle(s)</div>
     </div>
 
+    <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--muted)">Surface AR :</span>
+      <button type="button" id="btnFloor" class="btn" style="padding:4px 10px;font-size:12px" onclick="setArSurface('floor')">Sol / Table (Horizontal)</button>
+      <button type="button" id="btnWall" class="btn-ghost" style="padding:4px 10px;font-size:12px" onclick="setArSurface('wall')">Mur (Vertical)</button>
+    </div>
+
     <model-viewer
       id="viewer"
       src="models/Djanet_arch.glb"
       ar
       ar-modes="webxr scene-viewer quick-look"
+      ar-placement="floor"
       ar-scale="auto"
       camera-controls
-      touch-action="pan-y"
+      touch-action="none"
       shadow-intensity="1"
       alt="Maquette 3D Villa Djanet - BETL">
       <button slot="ar-button" class="ar-launch-btn">📱 Voir en AR</button>
@@ -173,6 +180,23 @@
     "GC":["GC 7.52 + 10.58.pdf","GC coffrage ferraillage.pdf","GC Fondation.pdf","GC RDC + N4.46.pdf","Note de calcule.pdf"],
     "Autre":[]
   };
+
+  /* bascule surface AR (Sol vs Mur) */
+  function setArSurface(mode) {
+    const viewer = document.getElementById('viewer');
+    const btnFloor = document.getElementById('btnFloor');
+    const btnWall = document.getElementById('btnWall');
+    if (!viewer) return;
+
+    viewer.setAttribute('ar-placement', mode);
+    if (mode === 'floor') {
+      btnFloor.className = 'btn';
+      btnWall.className = 'btn-ghost';
+    } else {
+      btnWall.className = 'btn';
+      btnFloor.className = 'btn-ghost';
+    }
+  }
 
   /* header selector */
   (function initHeaderSelector(){
@@ -285,7 +309,6 @@
       return;
     }
 
-    // Diagnostic AR : informe l'utilisateur si l'AR n'est pas disponible (ex: navigateur Facebook/Messenger)
     viewer.addEventListener('load', () => {
       if (!viewer.canActivateAR && arStatusMsg) {
         arStatusMsg.style.display = 'block';
