@@ -22,7 +22,6 @@
   main.card, aside.card{background:var(--card);border-radius:10px;padding:12px}
   model-viewer{width:100%;height:58vh;background:#111;border-radius:10px;display:block;--poster-color:#111}
 
-  /* Bouton AR principal */
   .ar-main-btn{
     width:100%;margin-top:10px;background:var(--accent);color:#fff;border:none;border-radius:12px;
     padding:14px 18px;font-weight:800;font-size:16px;cursor:pointer;
@@ -33,7 +32,6 @@
   .ar-help{margin-top:10px;padding:10px 12px;background:rgba(255,255,255,0.04);border-radius:10px;font-size:12px;color:var(--muted);line-height:1.6}
   .ar-help b{color:#cbd7e0}
 
-  /* Bandeau navigateur intégré (Facebook / WhatsApp ...) */
   .inapp-banner{display:none;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(255,184,77,0.12);border:1px solid rgba(255,184,77,0.4);font-size:13px;color:#ffd699;line-height:1.5}
   .inapp-banner button{margin-top:8px}
 
@@ -94,7 +92,6 @@
       <div style="color:var(--muted);font-size:12px">2 modèle(s)</div>
     </div>
 
-    <!-- Bandeau : navigateur intégré détecté -->
     <div id="inappBanner" class="inapp-banner">
       ⚠️ Tu utilises le navigateur intégré d'une application (Facebook, WhatsApp…). L'AR ne marche pas dedans.
       <br><button type="button" class="btn" onclick="openInChrome()">Ouvrir dans Chrome</button>
@@ -106,17 +103,20 @@
       <button type="button" id="btnWall" class="btn-ghost" style="padding:4px 10px;font-size:12px" onclick="setArSurface('wall')">Mur (Vertical)</button>
     </div>
 
-    <!-- Aperçu 3D seulement. L'AR Android est lancée par le bouton natif ci-dessous.
-         ar + quick-look : utilisé uniquement sur iPhone. -->
+    <!-- webxr en premier pour supporter Djanet_arch.glb (19 Mo) sans crash -->
     <model-viewer
       id="viewer"
       src="models/Djanet_arch.glb"
       ar
-      ar-modes="quick-look"
+      ar-modes="webxr scene-viewer quick-look"
+      ar-placement="floor"
+      ar-scale="auto"
       camera-controls
-      touch-action="pan-y"
+      touch-action="none"
       shadow-intensity="1"
       alt="Maquette 3D Villa Djanet - BETL">
+      <!-- Masque le bouton interne par défaut pour utiliser ton grand bouton bleu dessous -->
+      <span slot="ar-button" style="display:none"></span>
     </model-viewer>
 
     <button type="button" id="arBtn" class="ar-main-btn" onclick="launchAR()">📱 Voir en réalité augmentée</button>
@@ -124,8 +124,8 @@
 
     <div class="ar-help">
       <b>Comment faire :</b><br>
-      1. Oriente le téléphone vers le <b>sol</b> et bouge-le doucement pour le détecter.<br>
-      2. Pose la maison. <b>1 doigt = déplacer</b>, <b>2 doigts = pivoter / zoomer</b>.<br>
+      1. Oriente le téléphone vers le <b>sol</b> (ou un <b>mur</b>) et bouge-le doucement.<br>
+      2. Touche l'écran pour poser la maison. <b>1 doigt = déplacer</b>, <b>2 doigts = pivoter / zoomer</b>.<br>
       3. Marche autour pour la voir sous tous les angles.
     </div>
 
@@ -173,27 +173,22 @@
 </div>
 
 <script>
-  /* =====================  CONFIG  ===================== */
   const MODELS = [
     { file: "Djanet_arch.glb", label: "Architecture (Complet)" },
     { file: "Djanet_gc.glb",   label: "Génie Civil (Structure)" }
-    // iPhone (optionnel) : ajoute  usdz: "Djanet_arch.usdz"  pour une meilleure qualité
   ];
   const PDFS = {
     "Architecture":["djanet 03.pdf","djanet 05.pdf","djanet 06.pdf","djanet 08.pdf","djanet 10.pdf","djanet 12.pdf","djanet 13.pdf","djanet 14.pdf","djanet 15.pdf","djanet 17.pdf"],
     "GC":["GC 7.52 + 10.58.pdf","GC coffrage ferraillage.pdf","GC Fondation.pdf","GC RDC + N4.46.pdf","Note de calcule.pdf"],
     "Autre":[]
   };
-  const AR_TITLE = "Villa Djanet - BETL";
 
-  /* =====================  ÉTAT / DÉTECTION  ===================== */
   const UA = navigator.userAgent || "";
   const IS_ANDROID = /Android/i.test(UA);
   const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IS_INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Messenger|Line\/|Snapchat|TikTok/i.test(UA);
 
   let currentModel = MODELS[0];
-  let arSurface = 'floor';
 
   function showMsg(text){
     const el = document.getElementById('arStatusMsg');
@@ -208,55 +203,34 @@
 
   /* =====================  SURFACE AR  ===================== */
   function setArSurface(mode){
-    arSurface = mode;
+    const viewer = document.getElementById('viewer');
     const f = document.getElementById('btnFloor');
     const w = document.getElementById('btnWall');
+    if (viewer) viewer.setAttribute('ar-placement', mode);
     f.className = (mode === 'floor') ? 'btn' : 'btn-ghost';
     w.className = (mode === 'wall')  ? 'btn' : 'btn-ghost';
     f.style.cssText = w.style.cssText = 'padding:4px 10px;font-size:12px';
   }
 
   /* =====================  LANCEMENT AR  ===================== */
-  function absoluteUrl(path){ return new URL(path, window.location.href).href; }
-
-  function buildSceneViewerIntent(fileUrl){
-    const q =
-      'file=' + encodeURIComponent(fileUrl) +
-      '&mode=ar_preferred' +
-      '&resizable=true' +
-      '&title=' + encodeURIComponent(AR_TITLE) +
-      '&link=' + encodeURIComponent(window.location.href.split('#')[0]) +
-      (arSurface === 'wall' ? '&enable_vertical_placement=true' : '');
-    const fallback = 'https://play.google.com/store/apps/details?id=com.google.ar.core';
-    return 'intent://arvr.google.com/scene-viewer/1.0?' + q +
-      '#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;' +
-      'S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end;';
-  }
-
   function launchAR(){
     hideMsg();
     const viewer = document.getElementById('viewer');
 
     if (IS_INAPP) {
-      showMsg("Ouvre cette page dans Chrome (Android) ou Safari (iPhone) pour utiliser l'AR.");
+      showMsg("⚠️ Ouvre cette page dans Chrome (Android) ou Safari (iPhone) pour utiliser l'AR.");
       return;
     }
 
-    if (IS_ANDROID) {
-      // Google Scene Viewer natif : détection du sol par le système, déplacement 1 doigt
-      const fileUrl = absoluteUrl('models/' + encodeURIComponent(currentModel.file));
-      window.location.href = buildSceneViewerIntent(fileUrl);
-      return;
-    }
+    if (!viewer) return;
 
-    if (IS_IOS) {
-      // Quick Look via model-viewer (génère le USDZ automatiquement si ios-src absent)
-      if (viewer && viewer.canActivateAR) { viewer.activateAR(); }
-      else { showMsg("AR indisponible : ouvre cette page dans Safari sur iPhone/iPad."); }
-      return;
+    if (viewer.canActivateAR) {
+      viewer.activateAR();
+    } else if (!IS_ANDROID && !IS_IOS) {
+      showMsg("L'AR fonctionne uniquement sur téléphone ou tablette (Android avec Chrome, iPhone avec Safari).");
+    } else {
+      showMsg("⚠️ L'AR n'est pas prête ou n'est pas supportée par ce navigateur. Vérifie que Google Chrome et 'Services Google Play pour la RA' sont à jour.");
     }
-
-    showMsg("L'AR fonctionne sur téléphone ou tablette (Android avec Chrome, iPhone avec Safari).");
   }
 
   function openInChrome(){
@@ -284,16 +258,9 @@
       currentModel = MODELS[Number(sel.value)];
       hideMsg();
       if (pw) { pw.style.display = 'flex'; pw.style.opacity = '1'; }
-      if (v) {
-        v.src = 'models/' + encodeURIComponent(currentModel.file);
-        if (currentModel.usdz) v.setAttribute('ios-src', 'models/' + encodeURIComponent(currentModel.usdz));
-        else v.removeAttribute('ios-src');
-      }
+      if (v) v.src = 'models/' + encodeURIComponent(currentModel.file);
     });
     hdr.appendChild(sel);
-
-    const v = document.getElementById('viewer');
-    if (v && currentModel.usdz) v.setAttribute('ios-src', 'models/' + encodeURIComponent(currentModel.usdz));
   })();
 
   /* =====================  DOCUMENTS  ===================== */
@@ -386,7 +353,6 @@
 
     if (IS_INAPP) document.getElementById('inappBanner').style.display = 'block';
 
-    // Les navigateurs de bureau ne font pas d'AR
     if (!IS_ANDROID && !IS_IOS) {
       const b = document.getElementById('arBtn');
       if (b) b.textContent = '📱 AR disponible sur téléphone';
@@ -409,8 +375,14 @@
 
     viewer.addEventListener('load', () => { hideProgress(); hideSplash(); });
 
+    viewer.addEventListener('ar-status', (event) => {
+      if (event.detail.status === 'failed') {
+        showMsg("⚠️ Échec du lancement AR sur ce modèle (19 Mo). Essaie le modèle Génie Civil (1,8 Mo) dans le menu en haut.");
+      }
+    });
+
     viewer.addEventListener('error', () => {
-      showMsg("Impossible de charger le modèle 3D. Vérifie que le fichier existe dans le dossier models/ (majuscules et minuscules comptent sur GitHub).");
+      showMsg("Impossible de charger le modèle 3D. Vérifie que le fichier existe dans le dossier models/.");
       hideSplash();
     });
 
