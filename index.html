@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projet BETL</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+<style>
+  :root{ --bg:#050816; --card:#07102a; --muted:#9aa6b2; --accent:#0a84ff; }
+  html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family:Inter,Arial,Helvetica,sans-serif;overflow-x:hidden}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 6px 18px rgba(0,0,0,0.35)}
+  .logo{height:72px;width:72px;max-width:80px;max-height:80px;object-fit:contain;border-radius:8px;cursor:pointer}
+  .titleWrap{display:flex;flex-direction:column;min-width:0}
+  .title{font-weight:800;font-size:20px}
+  .subtitle{font-size:12px;color:var(--muted)}
+  .hdr-controls{margin-left:auto;display:flex;gap:8px}
+  select.model-select{background:#0b1736;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;color:#fff;min-width:170px}
+  select.model-select option{background:#0b1736;color:#fff}
+  .container{padding:12px;display:grid;grid-template-columns:1fr 320px;gap:12px}
+  @media(max-width:980px){.container{grid-template-columns:1fr}.logo{height:54px;width:54px}}
+  main.card, aside.card{background:var(--card);border-radius:10px;padding:12px}
+  model-viewer{width:100%;height:58vh;background:#111;border-radius:10px;display:block;position:relative;--poster-color:#111}
+
+  /* Bouton AR */
+  .ar-launch-btn{
+    position:absolute;bottom:16px;right:16px;
+    background:var(--accent);color:#fff;border:none;border-radius:999px;
+    padding:10px 18px;font-weight:700;font-size:14px;
+    box-shadow:0 4px 14px rgba(10,132,255,0.45);cursor:pointer;
+    display:flex;align-items:center;gap:6px;z-index:10;
+  }
+  .ar-status-msg{margin-top:8px;font-size:12px;color:#ffb84d;display:none}
+
+  /* Réglage de taille AR */
+  .ar-tools{margin-top:10px;padding:10px 12px;background:rgba(255,255,255,0.04);border-radius:10px}
+  .ar-tools-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ar-tools label{font-size:12px;color:var(--muted)}
+  .ar-tools input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+  .ar-scale-val{min-width:54px;text-align:right;font-size:13px;font-weight:700}
+  .ar-help{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.5}
+  .ar-help b{color:#cbd7e0}
+
+  .progress-wrap{display:flex;align-items:center;gap:10px;margin-top:10px;transition:opacity .3s}
+  .progress{flex:1;height:8px;background:#111;border-radius:999px;overflow:hidden}
+  .progress > span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#4bd3ff);transition:width .25s}
+  .progress-label{min-width:44px;text-align:right;color:var(--muted);font-size:13px}
+  .plans-docs{padding:12px;border-radius:8px;background:rgba(255,255,255,0.03)}
+  .pd-search{width:100%;box-sizing:border-box;padding:8px 10px;margin-top:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:#0004;color:#fff}
+  .pd-categories{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .pd-category-btn{background:transparent;border:1px solid rgba(255,255,255,0.1);padding:6px 12px;border-radius:8px;color:#fff;cursor:pointer}
+  .pd-category-btn.active{background:var(--accent);border-color:var(--accent);font-weight:700}
+  .pd-grid{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+  .pd-card{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.04);padding:12px;border-radius:10px}
+  .pd-title{font-size:14px;font-weight:600}
+  .pd-meta{font-size:12px;color:var(--muted)}
+  .btn{background:var(--accent);border:0;padding:6px 14px;color:#fff;border-radius:8px;cursor:pointer;font-weight:600}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.2);padding:6px 12px;color:#fff;border-radius:8px;cursor:pointer}
+  .betl-footer{margin-top:18px;padding:16px;text-align:center;border-top:1px solid rgba(255,255,255,0.06);color:#8fa3b5;font-size:13px}
+  .betl-footer .f-title{font-size:16px;font-weight:700;color:#fff}
+  .betl-footer .f-slogan{color:#4cc3ff;margin-top:4px;font-size:12px}
+  .betl-footer .f-line{margin-top:6px}
+  .betl-footer .f-copy{color:#6f7c88;margin-top:10px;font-size:11px}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:1500}
+  .modal{width:min(95%,900px);height:min(90vh,900px);background:#08101a;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+  .modal-header{padding:10px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center}
+  .modal-body{flex:1;background:#000}
+  .preview-iframe{width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:2000;transition:opacity .4s">
+  <div style="text-align:center">
+    <img src="BETL.png" alt="BETL" style="width:220px;max-width:80vw;max-height:220px;object-fit:contain">
+    <div style="color:var(--muted);margin-top:8px">Chargement… <span id="splashPct">0%</span></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <img class="logo" src="BETL.png" alt="BETL" onclick="window.open('https://www.facebook.com/BETL120','_blank')">
+  <div class="titleWrap">
+    <div class="title">BETL — Visualisation 3D & Plans</div>
+    <div class="subtitle">Voir ta maison avant de l'habiter</div>
+  </div>
+  <div id="hdrControls" class="hdr-controls"></div>
+</header>
+
+<!-- CONTENT -->
+<div class="container">
+
+  <!-- 3D VIEW -->
+  <main class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-weight:700">Aperçu 3D</div>
+      <div style="color:var(--muted);font-size:12px">2 modèle(s)</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--muted)">Surface AR :</span>
+      <button type="button" id="btnFloor" class="btn" style="padding:4px 10px;font-size:12px" onclick="setArSurface('floor')">Sol / Table (Horizontal)</button>
+      <button type="button" id="btnWall" class="btn-ghost" style="padding:4px 10px;font-size:12px" onclick="setArSurface('wall')">Mur (Vertical)</button>
+    </div>
+
+    <model-viewer
+      id="viewer"
+      src="models/Djanet_arch.glb"
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-placement="floor"
+      ar-scale="auto"
+      xr-environment
+      camera-controls
+      touch-action="pan-y"
+      shadow-intensity="1"
+      alt="Maquette 3D Villa Djanet - BETL">
+      <button slot="ar-button" class="ar-launch-btn">📱 Voir en AR</button>
+    </model-viewer>
+
+    <div id="arStatusMsg" class="ar-status-msg"></div>
+
+    <!-- Réglage de la taille pour l'AR -->
+    <div class="ar-tools">
+      <div class="ar-tools-row">
+        <label for="arScale">Taille du modèle (AR) :</label>
+        <input type="range" id="arScale" min="1" max="200" value="100" step="1">
+        <span class="ar-scale-val" id="arScaleVal">100%</span>
+        <button type="button" class="btn-ghost" style="padding:4px 10px;font-size:12px" onclick="resetArScale()">Réinitialiser</button>
+      </div>
+      <div class="ar-help">
+        <b>Si l'objet ne bouge pas en AR :</b> il est probablement trop grand (tu es « dans » la maison).
+        Réduis la taille avec le curseur (essaie 5 à 20 %), puis relance l'AR.<br>
+        <b>En AR :</b> bouge doucement le téléphone pour détecter le sol, pose l'objet, puis
+        <b>1 doigt = déplacer</b>, <b>2 doigts = pivoter / zoomer</b>.
+      </div>
+    </div>
+
+    <div id="progressWrap" class="progress-wrap">
+      <div class="progress"><span id="progressBar"></span></div>
+      <div class="progress-label" id="progressLabel">0%</div>
+    </div>
+  </main>
+
+  <!-- DOCUMENTS -->
+  <aside class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:700">Plans & Documents</div>
+      <div style="font-size:12px;color:var(--muted)">15 fichier(s)</div>
+    </div>
+
+    <div class="plans-docs" style="margin-top:10px">
+      <input id="pd-search" class="pd-search" placeholder="Rechercher un document…">
+      <div id="pd-categories" class="pd-categories"></div>
+      <div id="pd-grid" class="pd-grid"></div>
+    </div>
+
+    <footer class="betl-footer">
+      <div class="f-title">BETL — Bureau d’Études Techniques</div>
+      <div class="f-slogan">Voir ta maison avant de l'habiter</div>
+      <div class="f-line">📍 Z.I Chihani Bachir, El Khroub, Constantine</div>
+      <div class="f-line">📞 0558 11 55 36 • 📧 bureautechniquedelest@gmail.com</div>
+      <div class="f-line" style="margin-top:8px;color:#cbd7e0">Conçu par <strong>Bouarroudj Abdelbaki</strong></div>
+      <div class="f-copy">© 2025 BETL — Tous droits réservés</div>
+    </footer>
+  </aside>
+</div>
+
+<!-- PREVIEW MODAL -->
+<div id="previewModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="previewTitle"></div>
+      <button class="btn-ghost" onclick="closePreview()">Fermer</button>
+    </div>
+    <div class="modal-body">
+      <iframe id="previewIframe" class="preview-iframe"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+  /*
+    MODELS :
+      file  : nom du .glb dans /models
+      label : texte du menu
+      scale : échelle initiale en % (100 = taille d'origine).
+              Si ton modèle est exporté en mm/cm (Revit, AutoCAD, SketchUp),
+              mets une valeur basse (ex. 1, 10). Ajustable ensuite avec le curseur.
+      usdz  : (optionnel) fichier .usdz pour iPhone (Quick Look)
+  */
+  const MODELS = [
+    { file: "Djanet_arch.glb", label: "Architecture (Complet)",  scale: 100 /*, usdz: "Djanet_arch.usdz"*/ },
+    { file: "Djanet_gc.glb",   label: "Génie Civil (Structure)", scale: 100 /*, usdz: "Djanet_gc.usdz"*/ }
+  ];
+  const PDFS = {
+    "Architecture":["djanet 03.pdf","djanet 05.pdf","djanet 06.pdf","djanet 08.pdf","djanet 10.pdf","djanet 12.pdf","djanet 13.pdf","djanet 14.pdf","djanet 15.pdf","djanet 17.pdf"],
+    "GC":["GC 7.52 + 10.58.pdf","GC coffrage ferraillage.pdf","GC Fondation.pdf","GC RDC + N4.46.pdf","Note de calcule.pdf"],
+    "Autre":[]
+  };
+
+  /* ---------- Surface AR (Sol / Mur) ---------- */
+  function setArSurface(mode) {
+    const viewer = document.getElementById('viewer');
+    if (!viewer) return;
+    viewer.arPlacement = mode;                 // propriété
+    viewer.setAttribute('ar-placement', mode); // attribut
+    document.getElementById('btnFloor').className = (mode === 'floor') ? 'btn' : 'btn-ghost';
+    document.getElementById('btnWall').className  = (mode === 'wall')  ? 'btn' : 'btn-ghost';
+    document.getElementById('btnFloor').style.cssText = 'padding:4px 10px;font-size:12px';
+    document.getElementById('btnWall').style.cssText  = 'padding:4px 10px;font-size:12px';
+  }
+
+  /* ---------- Taille du modèle (utile pour l'AR) ---------- */
+  let currentModelScale = 100;
+
+  function applyScale(percent) {
+    const viewer = document.getElementById('viewer');
+    const slider = document.getElementById('arScale');
+    const label  = document.getElementById('arScaleVal');
+    currentModelScale = Number(percent) || 100;
+    const s = currentModelScale / 100;
+    if (viewer) {
+      viewer.scale = s + ' ' + s + ' ' + s;
+      if (typeof viewer.updateFraming === 'function') viewer.updateFraming();
+    }
+    if (slider) slider.value = currentModelScale;
+    if (label)  label.textContent = currentModelScale + '%';
+  }
+
+  function resetArScale() {
+    const sel = document.querySelector('select.model-select');
+    const m = MODELS.find(x => sel && sel.value.endsWith(encodeURIComponent(x.file))) || MODELS[0];
+    applyScale(m.scale || 100);
+  }
+
+  (function initScaleSlider(){
+    const slider = document.getElementById('arScale');
+    if (slider) slider.addEventListener('input', () => applyScale(slider.value));
+  })();
+
+  /* ---------- Sélecteur de modèle (header) ---------- */
+  (function initHeaderSelector(){
+    const hdr = document.getElementById('hdrControls');
+    if (!hdr || !MODELS || !MODELS.length) return;
+    const sel = document.createElement('select');
+    sel.className = 'model-select';
+    MODELS.forEach(m => {
+      const o = document.createElement('option');
+      o.value = 'models/' + encodeURIComponent(m.file);
+      o.textContent = m.label;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => {
+      const v = document.getElementById('viewer');
+      const progressWrap = document.getElementById('progressWrap');
+      const m = MODELS[sel.selectedIndex];
+      if (v && sel.value) {
+        if (progressWrap) { progressWrap.style.display = 'flex'; progressWrap.style.opacity = '1'; }
+        v.src = sel.value;
+        if (m && m.usdz) v.setAttribute('ios-src', 'models/' + encodeURIComponent(m.usdz));
+        else v.removeAttribute('ios-src');
+        applyScale((m && m.scale) || 100);
+      }
+    });
+    hdr.appendChild(sel);
+
+    // modèle initial
+    const first = MODELS[0];
+    const v = document.getElementById('viewer');
+    if (v && first && first.usdz) v.setAttribute('ios-src', 'models/' + encodeURIComponent(first.usdz));
+    applyScale(first.scale || 100);
+  })();
+
+  /* ---------- Documents ---------- */
+  (function buildDocs(){
+    const docs = [];
+    Object.keys(PDFS || {}).forEach(cat => {
+      const pretty = (cat === 'GC') ? 'Génie Civil' : cat;
+      (PDFS[cat] || []).forEach(f => docs.push({ title: f, category: pretty, file: 'pdfs/' + cat + '/' + encodeURIComponent(f) }));
+    });
+    window.DOCS = docs;
+  })();
+
+  (function(){
+    const pdGrid = document.getElementById('pd-grid');
+    const pdCats = document.getElementById('pd-categories');
+    const pdSearch = document.getElementById('pd-search');
+    let active = 'Tous';
+
+    function categoriesList(){
+      const base = ['Tous','Architecture','Génie Civil','Autre'];
+      const found = [...new Set((window.DOCS || []).map(d => d.category))].filter(Boolean);
+      return base.filter(c => c === 'Tous' || found.includes(c));
+    }
+
+    function renderCats(){
+      pdCats.innerHTML = '';
+      categoriesList().forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'pd-category-btn'; b.textContent = c;
+        if (c === active) b.classList.add('active');
+        b.onclick = () => { active = c; renderCats(); renderList(); };
+        pdCats.appendChild(b);
+      });
+    }
+
+    function renderList(){
+      pdGrid.innerHTML = '';
+      const q = (pdSearch && pdSearch.value) ? pdSearch.value.trim().toLowerCase() : '';
+      const items = (window.DOCS || []).filter(d => {
+        const okCat = (active === 'Tous') || (d.category === active);
+        const okQ = q === '' || (d.title && d.title.toLowerCase().includes(q));
+        return okCat && okQ;
+      });
+
+      if (!items.length) {
+        const m = document.createElement('div');
+        m.style.padding = '12px'; m.style.textAlign = 'center'; m.style.color = 'var(--muted)';
+        m.textContent = 'Aucun document trouvé.'; pdGrid.appendChild(m); return;
+      }
+
+      items.forEach(doc => {
+        const card = document.createElement('div'); card.className = 'pd-card';
+        const left = document.createElement('div'); left.style.flex = '1';
+        const title = document.createElement('div'); title.className = 'pd-title'; title.textContent = doc.title;
+        const meta = document.createElement('div'); meta.className = 'pd-meta'; meta.textContent = doc.category;
+        left.appendChild(title); left.appendChild(meta);
+        const right = document.createElement('div'); right.style.display = 'flex'; right.style.gap = '8px';
+        const v = document.createElement('button'); v.className = 'btn'; v.textContent = 'Voir'; v.onclick = () => openPreview(doc.title, doc.file);
+        const d = document.createElement('button'); d.className = 'btn-ghost'; d.textContent = 'Détails'; d.onclick = () => alert('Détails: ' + doc.title);
+        right.appendChild(v); right.appendChild(d);
+        card.appendChild(left); card.appendChild(right);
+        pdGrid.appendChild(card);
+      });
+    }
+
+    if (pdSearch) pdSearch.addEventListener('input', renderList);
+    renderCats(); renderList();
+  })();
+
+  /* ---------- Aperçu PDF ---------- */
+  function openPreview(title, path){
+    const t = document.getElementById('previewTitle');
+    const ifr = document.getElementById('previewIframe');
+    if (t) t.textContent = title;
+    if (ifr) ifr.src = path;
+    document.querySelector('.modal-backdrop').style.display = 'flex';
+  }
+  function closePreview(){
+    const ifr = document.getElementById('previewIframe');
+    if (ifr) ifr.src = '';
+    document.querySelector('.modal-backdrop').style.display = 'none';
+  }
+
+  /* ---------- Progression + splash + diagnostic AR ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    const viewer = document.getElementById('viewer');
+    const progressBar = document.getElementById('progressBar');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressWrap = document.getElementById('progressWrap');
+    const splash = document.getElementById('splash');
+    const arStatusMsg = document.getElementById('arStatusMsg');
+
+    function showMsg(text){
+      if (!arStatusMsg) return;
+      arStatusMsg.style.display = 'block';
+      arStatusMsg.textContent = text;
+    }
+    function hideMsg(){ if (arStatusMsg) arStatusMsg.style.display = 'none'; }
+
+    function hideSplash(){
+      if (splash && splash.style.display !== 'none') {
+        splash.style.opacity = '0';
+        setTimeout(() => { splash.style.display = 'none'; }, 450);
+      }
+    }
+    function hideProgress(){
+      if (progressWrap && progressWrap.style.display !== 'none') {
+        progressWrap.style.opacity = '0';
+        setTimeout(() => { progressWrap.style.display = 'none'; }, 350);
+      }
+    }
+
+    if (!viewer) { hideSplash(); hideProgress(); return; }
+
+    viewer.addEventListener('load', () => {
+      hideProgress();
+      hideSplash();
+
+      // Alerte si le modèle est très grand (cause fréquente d'un objet "figé" en AR)
+      try {
+        const size = viewer.getDimensions(); // en mètres, échelle appliquée
+        const biggest = Math.max(size.x, size.y, size.z);
+        if (biggest > 6) {
+          showMsg('⚠️ Le modèle mesure environ ' + biggest.toFixed(1) + ' m : trop grand pour une pièce. Réduis la taille avec le curseur ci-dessous (ex. 5–20 %) pour pouvoir le déplacer en AR.');
+          return;
+        }
+      } catch (e) { /* ignore */ }
+
+      if (!viewer.canActivateAR) {
+        showMsg("⚠️ Mode AR non détecté : ouvre ce lien directement dans Google Chrome (Android) ou Safari (iPhone), pas dans le navigateur intégré Facebook/WhatsApp.");
+      } else {
+        hideMsg();
+      }
+    });
+
+    viewer.addEventListener('ar-status', (event) => {
+      const st = event.detail.status;
+      if (st === 'failed') {
+        showMsg("⚠️ Échec du lancement AR (modèle trop lourd pour la mémoire du téléphone). Essaie le modèle Génie Civil ou réduis la taille.");
+      } else if (st === 'session-started') {
+        hideMsg();
+      }
+    });
+
+    viewer.addEventListener('error', () => {
+      showMsg("⚠️ Impossible de charger le modèle 3D. Vérifie que le fichier existe dans le dossier models/.");
+      hideSplash();
+    });
+
+    viewer.addEventListener('progress', (e) => {
+      const pct = Math.floor((e.detail.totalProgress || 0) * 100);
+      if (progressBar) progressBar.style.width = pct + '%';
+      if (progressLabel) progressLabel.textContent = pct + '%';
+      const sp = document.getElementById('splashPct');
+      if (sp) sp.textContent = pct + '%';
+      if (pct >= 100) { hideProgress(); hideSplash(); }
+    });
+
+    // Sécurité : on masque le splash après 6 s quoi qu'il arrive
+    setTimeout(() => { hideSplash(); hideProgress(); }, 6000);
+  });
+</script>
+
+</body>
+</html>
